@@ -438,6 +438,7 @@ Detailed workflow and boundaries: `docs/PHASE-05-RELEASE-OPERATIONS.md`.
 - API server unit/regression tests: 12 PASS, 0 FAIL.
 - Full TypeScript typecheck: PASS.
 - Production build: PASS.
+- Merged to `main` via pull request #21 as `11a8a30dfb7f44be96b951c7f66ad0765a83ff26`.
 
 ## Next phase candidate
 
