@@ -4,13 +4,13 @@ services:
     runtime: node
     plan: free
     branch: main
-    buildCommand: corepack enable && corepack prepare pnpm@10.26.1 --activate && pnpm install --frozen-lockfile && pnpm --filter @workspace/api-server run build
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @workspace/api-server run build
     startCommand: pnpm --filter @workspace/api-server run start
     healthCheckPath: /health
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: "24"
+        value: "24.22.1"
       - key: NODE_ENV
         value: production
       - key: OPENROUTER_API_KEY
