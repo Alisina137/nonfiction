@@ -4,17 +4,30 @@ Nonfiction AI Studio is a Vite frontend plus a long-running Express API. Product
 
 - **Netlify** serves the Vite frontend.
 - **Render** runs the Express API.
-- Netlify proxies browser requests under `/api/*` to the Render service, so the existing frontend code continues to use same-origin `/api` URLs.
+- The browser calls the Render API directly through `VITE_API_BASE_URL`.
+- Local development remains unchanged: with `VITE_API_BASE_URL` unset, Vite proxies `/api` to `http://localhost:8080`.
 
-## Why the API is not deployed as a Netlify Function
+## Why production API traffic goes directly to Render
 
-Reference-PDF analysis intentionally accepts large temporary base64 JSON payloads. The API is configured with an 80 MB JSON limit. A long-running Node service is therefore retained for the API instead of moving these endpoints into request-size-limited serverless functions.
+Reference-PDF analysis intentionally allows PDFs up to 50 MB and converts them to temporary base64 JSON before sending them to the API. The Express server therefore permits a much larger request body than a typical serverless endpoint.
+
+The production browser does **not** send API requests through Netlify Functions or Netlify proxy rewrites. This avoids serverless payload limits and the Netlify proxy timeout while preserving the existing large-reference workflow.
+
+The API already enables CORS, so the Netlify frontend can call the public HTTPS Render service directly.
 
 ## Render API
 
-The repository includes `render.yaml`.
+The repository includes `render.yaml` with:
 
-Create a Render Blueprint from this repository and configure at least one AI provider secret:
+- service type: web,
+- runtime: Node,
+- Node 24.22.1,
+- health check: `/health`,
+- free compute plan,
+- deploy after GitHub CI checks pass,
+- API build/start commands scoped to `@workspace/api-server`.
+
+Create the service from the repository Blueprint and configure at least one AI provider secret:
 
 - `OPENROUTER_API_KEY`
 - `GROQ_API_KEY`
@@ -34,7 +47,11 @@ After deployment, verify:
 https://<render-service-host>/health
 ```
 
-Expected response includes `"status":"ok"`.
+Expected JSON includes:
+
+```json
+{"status":"ok"}
+```
 
 ## Netlify frontend
 
@@ -42,24 +59,21 @@ The repository includes `netlify.toml`.
 
 Netlify settings are:
 
-- Base directory: repository root
-- Build command: defined by `netlify.toml`
-- Publish directory: `artifacts/nonfiction-studio/dist/public`
-- Node: 24
-- pnpm: 10.26.1
+- base directory: repository root,
+- build command: `pnpm --filter @workspace/nonfiction-studio run build`,
+- publish directory: `artifacts/nonfiction-studio/dist/public`,
+- Node: 24,
+- SPA fallback: `/* -> /index.html` with status 200.
 
-Before the first production deploy, add this Netlify environment variable:
+Before the first production build, add this Netlify environment variable:
 
 ```text
-API_PROXY_TARGET=https://<render-service-host>
+VITE_API_BASE_URL=https://<render-service-host>
 ```
 
 Do not include a trailing slash.
 
-The build creates `_redirects` inside the publish directory with:
-
-1. a `/api/*` proxy to the Render API;
-2. an SPA fallback to `/index.html` for client-side routes such as `/dashboard`.
+Vite embeds `VITE_API_BASE_URL` during the build. The frontend bootstrap then redirects only relative `/api` fetches to that origin. Other browser fetches are unchanged.
 
 ## Production smoke test
 
@@ -69,8 +83,13 @@ After both services are live:
 2. Open Create Book / Dashboard.
 3. Open the provider selector and refresh provider status.
 4. Run one small AI generation.
-5. Run Final Production Check.
-6. Download a PDF.
-7. Open a client-side route directly in a fresh tab and confirm it does not return 404.
+5. Upload a small reference PDF and confirm analysis succeeds.
+6. Run Final Production Check.
+7. Download a PDF.
+8. Open `/dashboard` directly in a fresh tab and confirm the SPA fallback loads instead of returning 404.
 
-If the frontend builds but API features fail, check `API_PROXY_TARGET` first and confirm the Render `/health` endpoint is reachable.
+If the frontend loads but API features fail:
+
+1. verify the Render `/health` endpoint;
+2. confirm Netlify has the correct `VITE_API_BASE_URL`;
+3. trigger a new Netlify deploy after changing that variable, because Vite variables are build-time values.
