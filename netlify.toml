@@ -1,0 +1,12 @@
+[build]
+  command = "pnpm --filter @workspace/nonfiction-studio run build"
+  publish = "artifacts/nonfiction-studio/dist/public"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# SPA fallback for Wouter client-side routes such as /dashboard.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

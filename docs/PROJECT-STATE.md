@@ -415,6 +415,30 @@ Detailed workflow and boundaries: `docs/PHASE-05-RELEASE-OPERATIONS.md`.
 - Production build: PASS.
 - Merged to `main` via pull request #20 as `1961eb6b57408b70cf4962536abd2788689c5b53`.
 
+
+### Production deployment preparation — Netlify frontend + Render API
+
+- Added `netlify.toml` for the Vite frontend:
+  - repository-root build,
+  - Node 24,
+  - publish directory `artifacts/nonfiction-studio/dist/public`,
+  - SPA fallback for direct client-side routes.
+- Added `render.yaml` for the long-running Express API:
+  - Node 24.22.1,
+  - free web-service plan,
+  - `/health` health check,
+  - deploy after CI checks pass,
+  - API-only build/start commands,
+  - provider/API secrets remain dashboard-managed and are not committed.
+- Added production `VITE_API_BASE_URL` support in the frontend bootstrap. When configured, only relative `/api` browser requests are redirected to the Render service; local development remains on the existing Vite proxy when the variable is absent.
+- Production API traffic deliberately goes directly from the browser to Render rather than through Netlify Functions/proxy rewrites. This preserves the existing large reference-PDF workflow, which supports PDFs up to 50 MB and can exceed Netlify serverless/proxy request and timeout limits.
+- Added `docs/DEPLOYMENT.md` and documented `VITE_API_BASE_URL` in `.env.example`.
+- GitHub Actions `Verify phase` run #50: PASS on implementation head `96f8545c841a8fa8826dd399ac136eec5f6919c3`.
+- Nonfiction Studio unit/regression tests: 23 PASS, 0 FAIL.
+- API server unit/regression tests: 12 PASS, 0 FAIL.
+- Full TypeScript typecheck: PASS.
+- Production build: PASS.
+
 ## Next phase candidate
 
 Not defined yet. Choose Phase 06 only after Phase 05 is verified and reviewed in the real app.
