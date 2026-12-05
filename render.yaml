@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: nonfiction-api
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: corepack enable && corepack prepare pnpm@10.26.1 --activate && pnpm install --frozen-lockfile && pnpm --filter @workspace/api-server run build
+    startCommand: pnpm --filter @workspace/api-server run start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: SAMBANOVA_API_KEY
+        sync: false
+      - key: RAINFOREST_API_KEY
+        sync: false
+      - key: SCALE_SERP_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
