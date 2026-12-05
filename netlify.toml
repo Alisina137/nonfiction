@@ -1,0 +1,7 @@
+[build]
+  command = "pnpm --filter @workspace/nonfiction-studio run build && node scripts/generate-netlify-redirects.mjs"
+  publish = "artifacts/nonfiction-studio/dist/public"
+
+[build.environment]
+  NODE_VERSION = "24"
+  PNPM_VERSION = "10.26.1"
